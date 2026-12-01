@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <stdexcept>
 #include <unordered_map>
 #include <string_view>
 
@@ -19,6 +20,8 @@ auto part1(std::string_view input) -> std::int64_t {
         ++idMap[row];
 
     auto sorted = sorted_by_value(idMap, std::ranges::greater{});
+    if (sorted.size() < 3)
+        throw std::runtime_error{"need at least 3 distinct IDs"};
 
     return sorted[0].first * sorted[1].first * sorted[2].first;
 }
@@ -32,6 +35,8 @@ auto part2(std::string_view input) -> std::int64_t {
         ++idMap[row];
 
     auto sorted = sorted_by_value(idMap, std::ranges::less{});
+    if (sorted.size() < 3)
+        throw std::runtime_error{"need at least 3 distinct IDs"};
 
     return sorted[0].first * sorted[1].first * sorted[2].first;
 }
