@@ -66,3 +66,14 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# Build output (CMake presets / Visual Studio)
+out/
+build/
+.vs/
+CMakeUserPresets.json
+vcpkg_installed/
+
+# Advent of Code inputs must not be published (sample day00 is fine)
+inputs/*.txt
+!inputs/day00.txt
