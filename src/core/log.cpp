@@ -20,8 +20,6 @@
 namespace aoc::log {
 namespace {
 
-constexpr std::string_view reset = "\033[0m";
-
 struct Style {
     std::string_view color;
     std::string_view tag;
@@ -29,13 +27,42 @@ struct Style {
 
 constexpr auto style(Level level) noexcept -> Style {
     switch (level) {
-    case Level::Debug:   return {"\033[90m", "DBG"}; // grey
-    case Level::Info:    return {"\033[36m", "LOG"}; // aqua
-    case Level::Success: return {"\033[92m", "SCS"}; // green
-    case Level::Warning: return {"\033[33m", "WRN"}; // yellow
-    case Level::Error:   return {"\033[91m", "ERR"}; // red
+    case Level::Debug:   return {ansi_code(Color::Grey), "DBG"};
+    case Level::Info:    return {ansi_code(Color::Aqua), "LOG"};
+    case Level::Success: return {ansi_code(Color::Green), "SCS"};
+    case Level::Warning: return {ansi_code(Color::Yellow), "WRN"};
+    case Level::Error:   return {ansi_code(Color::Red), "ERR"};
     }
     return {"", "???"};
+}
+
+// Handles color codes embedded in a message (from paint()):
+//  - color on:  after each reset, switch back to the line's own color
+//  - color off: remove every escape sequence
+auto resolve_colors(std::string_view message, std::string_view line_color, bool color)
+    -> std::string {
+    std::string out;
+    out.reserve(message.size() + 16);
+    while (true) {
+        const auto esc = message.find('\033');
+        out += message.substr(0, esc);
+        if (esc == std::string_view::npos) {
+            break;
+        }
+        const auto end = message.find('m', esc);
+        if (end == std::string_view::npos) {
+            break; // malformed sequence: drop the rest
+        }
+        const auto sequence = message.substr(esc, end - esc + 1);
+        if (color) {
+            out += sequence;
+            if (sequence == ansi_reset) {
+                out += line_color;
+            }
+        }
+        message.remove_prefix(end + 1);
+    }
+    return out;
 }
 
 auto is_terminal(std::FILE* stream) -> bool {
@@ -96,9 +123,14 @@ void write(Level level, std::string_view message) {
     if (to_err) {
         std::fflush(stdout); // keep stdout/stderr lines in order
     }
+    std::string resolved;
+    if (message.find('\033') != std::string_view::npos) {
+        resolved = resolve_colors(message, code, color);
+        message = resolved;
+    }
     // One print call per line so concurrent writers never interleave.
     std::print(stream, "{}[{}] [{}] {}{}\n", color ? code : "", timestamp(), tag, message,
-               color ? reset : "");
+               color ? ansi_reset : "");
 }
 
 } // namespace aoc::log

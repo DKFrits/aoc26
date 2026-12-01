@@ -9,7 +9,12 @@
 // mismatched "{}" is a build error instead of a runtime exception.
 // Info/debug/success go to stdout, warnings/errors to stderr. Colors are only
 // emitted when the stream is a terminal and NO_COLOR is not set.
+//
+// Part of a line can have its own color; the line's color resumes after it:
+//
+//   aoc::log::success("{} done", aoc::log::paint(aoc::log::Color::Aqua, "[Day 01]"));
 
+#include <algorithm>
 #include <format>
 #include <string_view>
 #include <utility>
@@ -17,6 +22,32 @@
 namespace aoc::log {
 
 enum class Level { Debug, Info, Success, Warning, Error };
+
+enum class Color { Grey, Aqua, Green, Yellow, Red };
+
+[[nodiscard]] constexpr auto ansi_code(Color color) noexcept -> std::string_view {
+    switch (color) {
+    case Color::Grey:   return "\033[90m";
+    case Color::Aqua:   return "\033[36m";
+    case Color::Green:  return "\033[92m";
+    case Color::Yellow: return "\033[33m";
+    case Color::Red:    return "\033[91m";
+    }
+    return "";
+}
+
+inline constexpr std::string_view ansi_reset = "\033[0m";
+
+// Text shown in its own color inside a log message. Holds a view: pass the
+// result straight to a log call (temporaries live until the call returns).
+struct Painted {
+    Color color;
+    std::string_view text;
+};
+
+[[nodiscard]] constexpr auto paint(Color color, std::string_view text) noexcept -> Painted {
+    return {color, text};
+}
 
 // Messages below this level are dropped without being formatted.
 // Default: Debug in debug builds, Info otherwise.
@@ -63,3 +94,14 @@ void error(std::format_string<Args...> fmt, Args&&... args) {
 }
 
 } // namespace aoc::log
+
+// Format specs apply to the text, e.g. "{:<10}" pads the painted text.
+template <>
+struct std::formatter<aoc::log::Painted> : std::formatter<std::string_view> {
+    auto format(const aoc::log::Painted& p, std::format_context& ctx) const {
+        auto out = std::ranges::copy(aoc::log::ansi_code(p.color), ctx.out()).out;
+        ctx.advance_to(out);
+        out = std::formatter<std::string_view>::format(p.text, ctx);
+        return std::ranges::copy(aoc::log::ansi_reset, out).out;
+    }
+};

@@ -5,6 +5,7 @@
 
 #include <chrono>
 #include <exception>
+#include <format>
 #include <span>
 #include <string>
 
@@ -16,8 +17,9 @@ void run_day(int day, const std::string& input) {
         const auto answer = aoc::solve(day, part, input);
         const std::chrono::duration<double, std::milli> elapsed =
             std::chrono::steady_clock::now() - start;
-        aoc::log::success("Day {:02} part {}: {:<20} ({:.3f} ms)", day, part, answer,
-                          elapsed.count());
+        aoc::log::success("{} part {}: {:<20} ({:.3f} ms)",
+                          aoc::log::paint(aoc::log::Color::Aqua, std::format("[Day {:02}]", day)),
+                          part, answer, elapsed.count());
     }
 }
 
