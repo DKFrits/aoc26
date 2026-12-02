@@ -133,4 +133,6 @@ void write(Level level, std::string_view message) {
                color ? ansi_reset : "");
 }
 
+void newline() { std::print(stdout, "\n"); }
+
 } // namespace aoc::log

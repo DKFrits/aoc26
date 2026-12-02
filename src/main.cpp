@@ -21,6 +21,7 @@ void run_day(int day, const std::string& input) {
                           aoc::log::paint(aoc::log::Color::Aqua, std::format("[Day {:02}]", day)),
                           part, answer, elapsed.count());
     }
+    aoc::log::newline(); // blank line between days
 }
 
 } // namespace

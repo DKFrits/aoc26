@@ -58,6 +58,9 @@ void set_level(Level level) noexcept;
 // Writes one already formatted line.
 void write(Level level, std::string_view message);
 
+// Writes an empty line to stdout (no timestamp/tag), e.g. as a separator.
+void newline();
+
 template <typename... Args>
 void debug(std::format_string<Args...> fmt, Args&&... args) {
     if (enabled(Level::Debug)) {
